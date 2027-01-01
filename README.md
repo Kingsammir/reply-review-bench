@@ -1,5 +1,7 @@
 # Reply review bench
 
+Live: https://reply-review-bench.vercel.app
+
 A tool for checking AI-written customer support replies before customers see them. Highlight mistakes, score each reply on eight criteria, then decide whether to send, edit or reject it.
 
 ![The review screen](review-screen.webp)
