@@ -15,16 +15,16 @@ A tool for checking AI-written customer support replies before customers see the
 - Compares prompts or models, and compares your scores with a second reviewer's
 - Imports your own tickets from CSV, and exports to CSV or Label Studio JSON
 
-Everything you enter stays in your browser. There is no server and no account.
+What you enter is saved in your browser. Replies and scores are sent to a Python function to work out results and CSV files; it stores nothing. There is no account.
 
 The sample company, tickets and replies are invented. See [the case study](case-study.html) for the thinking behind it.
 
 ## Run it
 
-There is no build step. Serve the folder and open it in a browser:
+There is no build step. The Python function in `api/` runs on Vercel, or locally with its CLI:
 
 ```
-npx serve .
+npx vercel dev
 ```
 
 Highlighting works best with a mouse.
@@ -35,8 +35,6 @@ Highlighting works best with a mouse.
 | --- | --- | --- |
 | [Label Studio Frontend 1.4.0](https://github.com/HumanSignal/label-studio-frontend) | Highlighting, ratings, required fields | Apache-2.0 |
 | [Chart.js 4.6.3](https://github.com/chartjs/Chart.js) | Results charts | MIT |
-| [Papa Parse 5.7.2](https://github.com/mholt/PapaParse) | CSV import and export | MIT |
-| [simple-statistics 8.0.0](https://github.com/simple-statistics/simple-statistics) | Averages and shuffling | ISC |
 
 The libraries load from cdn.jsdelivr.net. If one fails to load, the page says which and stops.
 

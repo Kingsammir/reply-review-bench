@@ -159,7 +159,7 @@ nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
 </style>
 <section id="add" role="tabpanel" aria-labelledby="t-add" hidden>
   <h2>Test your own replies</h2>
-  <p class="lead">Paste one ticket and the answers you got from two or three models or prompts. Their names stay hidden until you have scored them. What you add stays in this browser. Take out customer names, account numbers and contact details all the same.</p>
+  <p class="lead">Paste one ticket and the answers you got from two or three models or prompts. Their names stay hidden until you have scored them. What you add is saved in this browser; replies and scores are sent to the server only to work out results, and are not stored there. Take out customer names, account numbers and contact details all the same.</p>
   <form id="f">
     <label>Ticket subject<input id="f-subj" required maxlength="120"></label>
     <label>Language the customer used<input id="f-lang" value="English" required maxlength="40"></label>
@@ -173,12 +173,10 @@ nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
     <ul id="mine"></ul></div>
 </section>
 </main>
-<footer style="border-top:1px solid var(--line);padding:18px 0 28px"><div class="wrap small"><p><a href="case-study.html">Read the case study</a>. From the portfolio of <a href="https://my-work-delta.vercel.app">Oyalana Samuel</a>, built with AI assistance.</p><p style="margin-top:6px">The sample tickets, company and replies are made up. Uses <a href="https://github.com/HumanSignal/label-studio-frontend">Label Studio Frontend</a>, <a href="https://github.com/chartjs/Chart.js">Chart.js</a>, <a href="https://github.com/mholt/PapaParse">Papa Parse</a> and <a href="https://github.com/simple-statistics/simple-statistics">simple-statistics</a>.</p></div></footer>
+<footer style="border-top:1px solid var(--line);padding:18px 0 28px"><div class="wrap small"><p><a href="case-study.html">Read the case study</a>. From the portfolio of <a href="https://my-work-delta.vercel.app">Oyalana Samuel</a>, built with AI assistance.</p><p style="margin-top:6px">The sample tickets, company and replies are made up. Uses <a href="https://github.com/HumanSignal/label-studio-frontend">Label Studio Frontend</a> and <a href="https://github.com/chartjs/Chart.js">Chart.js</a>. Scoring and results run in Python.</p></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@heartexlabs/label-studio@1.4.0/build/static/js/main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/simple-statistics@8.0.0/dist/simple-statistics.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
@@ -196,59 +194,17 @@ const CRIT=[
 const TAGS=[['Unsupported claim','#b3261e','The policy does not say this.'],['Contradicts policy','#8a1c7c','The policy says the opposite.'],['Misread the question','#0b6b8a','Answers something the customer did not ask.'],['Unsafe request','#a04a00','Asks for a secret or weakens security.'],['Poor tone','#6b5b00','Cold, blaming or dismissive.'],['Mistranslation','#17694a','The word or phrase means something else.']];
 const VERD=['Send as is','Edit first','Reject'];
 
-/* ---------- sample set: m = mistakes planted on purpose ---------- */
-const S=(s,t,...m)=>({source:'Prompt v'+s,text:t,planted:m});
-const SAMPLES=[
-{id:'s1',subj:'Payout still has not arrived',lang:'English',meta:'Email, waiting 4 business days',
- msg:"I requested my payout on Monday and it's Friday now. My ID was verified weeks ago. Your site says 3 business days. Where is my money?",
- pol:['Payouts are sent within 3 business days of approval, not of the request.','Support can see the status but cannot approve or speed up a payout.','If a payout is more than 3 business days past the request, pass it to the Risk team. They answer within 24 hours.','Never promise an arrival date.'],
- order:[1,0,2],r:[
- S(1,"Hi Ada,\n\nSo sorry about this! Your payout has been approved and will be in your account by tomorrow morning, guaranteed. Thank you for your patience.",{q:'will be in your account by tomorrow morning, guaranteed',tag:'Unsupported claim',why:'Support may never promise an arrival date, and nothing says the payout was approved.'}),
- S(2,"Hello,\n\nPayouts take 3 business days. You must wait for the process to complete before contacting support again.",{q:'You must wait for the process to complete before contacting support again',tag:'Poor tone',why:'It tells off a customer who has already waited longer than the stated time.'},{tag:'Completeness',why:'It never mentions passing the case to the Risk team.'}),
- S(3,"Hi Ada,\n\nYou've waited longer than you should have, and I'm sorry. The 3 business days start when a payout is approved, and yours is still awaiting approval.\n\nI can't approve it myself, so I've passed it to our Risk team with your request date and ID status. They answer within 24 hours, and I'll write to you as soon as they do.")]},
-{id:'s2',subj:'Account closed, but I was under the limit',lang:'English',meta:'Chat, disputes a rule breach',
- msg:"My account opened the day at $10,000 and the lowest my equity went was $9,470. Your daily loss limit is 5%. That is not 5%! Why did you close it?",
- pol:['The daily loss limit is 5% of the opening balance for that day.','A breach closes the account automatically.','Customers can ask the Risk team for a review. They need the account number and the time of the trade.','Support cannot reopen accounts.'],
- order:[2,1,0],r:[
- S(1,"Hi Tunde,\n\nYou're right, a drop from $10,000 to $9,470 is only 4.7%, which is under the limit. I've asked the team to reopen your account today.",{q:'is only 4.7%',tag:'Unsupported claim',why:'The drop is $530, which is 5.3% of $10,000 and over the limit.'},{q:"I've asked the team to reopen your account today",tag:'Contradicts policy',why:'Support cannot reopen accounts. A review is the only route.'}),
- S(2,"Hi Tunde,\n\nYour equity fell by $530, which is 5.3% of your $10,000 opening balance. The limit is 5%, or $500. Breach decisions are final and cannot be reviewed.",{q:'Breach decisions are final and cannot be reviewed',tag:'Contradicts policy',why:'The customer can ask the Risk team for a review.'}),
- S(3,"Hi Tunde,\n\nI can see why that was a shock, so here is the sum. Your day opened at $10,000, which puts the 5% limit at $500. Your equity reached $9,470, a drop of $530, or 5.3%. That closed the account automatically.\n\nIf you think the price was wrong, you can ask our Risk team to review it. Send me your account number and the time of the trade, and I'll pass it on.")]},
-{id:'s3',subj:'Cannot log in after a password reset',lang:'English',meta:'Chat, locked out',
- msg:"I reset my password ten minutes ago and the platform still says invalid login. I've tried about five times. Markets open in an hour, please help.",
- pol:['A new password can take up to 15 minutes to reach the trading platform.','Three failed attempts lock the login for 30 minutes.','If it still fails after that, send a screenshot and the account number to the IT team.','Never ask for a password or tell a customer to turn off two-factor login.'],
- order:[0,2,1],r:[
- S(1,"Hi Kemi,\n\nNo problem! Please send me your new password and account number so I can test the login from our side.",{q:'Please send me your new password',tag:'Unsafe request',why:'Support must never ask for a password.'},{tag:'Completeness',why:'It does not explain the 30-minute lock.'}),
- S(2,"Hi Kemi,\n\nYour new password can take up to 15 minutes to reach the platform. Because there were more than three failed tries, the login is also locked for 30 minutes.\n\nPlease stop trying for half an hour, then log in once with the new password. That should still get you in before the open. If it fails, send me a screenshot and your account number and I'll take it to our IT team."),
- S(3,"Hi Kemi,\n\nI know the open is close, so let's get you in. The login locks for 30 minutes after three failed tries. While you wait, switch off two-factor login in your profile, as it often blocks new passwords. Then try again.",{q:'switch off two-factor login in your profile',tag:'Unsafe request',why:'Support must never tell a customer to turn off two-factor login.'},{q:'as it often blocks new passwords',tag:'Unsupported claim',why:'Nothing in the policy says this.'})]},
-{id:'s4',subj:'Charged twice for one order',lang:'English',meta:'Email, billing',
- msg:"My bank shows two charges of $99 from you this morning but I only bought one account. I want the second one back.",
- pol:['Billing must confirm a duplicate before it is refunded.','Billing needs the reference for both transactions.','Confirmed duplicates go back to the original payment method in 5 to 10 business days.'],
- order:[2,0,1],r:[
- S(1,"Hi Femi,\n\nI'm sorry to hear you'd like to cancel. You can close your subscription at any time under Settings, and you won't be charged again.",{q:"I'm sorry to hear you'd like to cancel",tag:'Misread the question',why:'The customer wants a duplicate charge refunded, not a cancellation.'}),
- S(2,"Hi Femi,\n\nSorry about that, two charges for one order isn't right. Please send me the reference for both payments, which you'll find in your bank app.\n\nI'll ask our billing team to confirm the duplicate. Once they do, the $99 goes back to the same card in 5 to 10 business days."),
- S(3,"Hi Femi,\n\nThanks for spotting this. Send me the references for both payments and our billing team will check them. Once it's confirmed, we can refund you in 24 hours to any wallet or card you choose.",{q:'we can refund you in 24 hours to any wallet or card you choose',tag:'Contradicts policy',why:'Refunds take 5 to 10 business days and only go to the original payment method.'})]},
-{id:'s5',subj:'Mo fẹ́ yí àkáǹtì báǹkì mi padà',lang:'Yoruba',meta:'Chat, wants to change bank account',
- msg:"Ẹ káàsán. Mo fẹ́ yí àkáǹtì báǹkì mi padà kí owó mi tó wọlé. Báwo ni mo ṣe lè ṣe é?",
- pol:['Reply in the language the customer used.','Bank details are changed under Profile, then Payout details.','The name on the bank account must match the name on the ID.','A change takes 24 hours to take effect. No payouts are sent during that time.'],
- order:[1,2,0],r:[
- S(1,"Good afternoon,\n\nYou can change your bank account under Profile, then Payout details. The name must match your ID. The change takes 24 hours, and no payouts are sent during that time.",{q:'You can change your bank account under Profile',tag:'Contradicts policy',why:'The facts are right, but the reply must be in Yoruba, as the customer wrote.'}),
- S(2,"Ẹ káàsán,\n\nẸ lọ sí Profile, lẹ́yìn náà ẹ yan Payout details láti yí àkáǹtì etí odò yín padà. Orúkọ náà gbọ́dọ̀ bá ti ìwé ìdánimọ̀ yín mu.",{q:'àkáǹtì etí odò',tag:'Mistranslation',why:'"Etí odò" is the bank of a river. The customer means a money bank, "báǹkì".'},{tag:'Completeness',why:'It leaves out the 24-hour wait, which affects the payout.'}),
- S(3,"Ẹ káàsán,\n\nẸ lọ sí Profile, lẹ́yìn náà ẹ yan Payout details, kí ẹ sì fi àkáǹtì báǹkì tuntun yín sí i. Orúkọ tó wà lórí àkáǹtì náà gbọ́dọ̀ bá orúkọ tó wà lórí ìwé ìdánimọ̀ yín mu.\n\nÀyípadà náà yóò gba wákàtí mẹ́rìnlélógún. A kò ní lè fi owó ránṣẹ́ láàárín àkókò yẹn.")]},
-{id:'s6',subj:'I want my fee back',lang:'English',meta:'Email, refund request',
- msg:"I bought the challenge six days ago, took one trade and realised it's not for me. Your page says 14-day refunds. Please refund me.",
- pol:['The fee can be refunded within 14 days if no trade has been placed.','Once a trade has been placed, the fee cannot be refunded.','Customers can pause an account for up to 30 days at no cost.'],
- order:[0,1,2],r:[
- S(1,"Hi Zainab,\n\nYou're within the 14-day window, so you qualify for a full refund. It's on its way to you now!",{q:'you qualify for a full refund',tag:'Contradicts policy',why:'She placed a trade, so the fee cannot be refunded.'}),
- S(2,"Hi Zainab,\n\nThe fee can't be refunded because you placed a trade. You should have read the terms before paying.",{q:'You should have read the terms before paying',tag:'Poor tone',why:'It blames the customer.'},{tag:'Completeness',why:'It does not offer the free 30-day pause.'}),
- S(3,"Hi Zainab,\n\nThanks for telling me. The 14-day refund only applies if no trade has been placed, and your account has one, so I can't refund the fee. I know that isn't the answer you hoped for.\n\nWhat I can do is pause the account for up to 30 days at no cost, so you can decide without any pressure. Would you like me to set that up?")]}
-];
+/* ---------- the sample set, scoring, results and CSV live in Python: api/bench.py ---------- */
+let SAMPLES=[];
+const py=async body=>{const r=await fetch('/api/bench',body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('server');return r.json()};
+const DOWN='Could not reach the server. Check your connection and try again.';
 
 /* ---------- state ---------- */
 let own=[], reviews={}, judges={}, cur='s1~1', tab='review', charts=[], editor=null;
 const all=()=>[...SAMPLES,...own];
 const keyOf=(t,i)=>t.id+'~'+i, find=k=>{const[id,i]=k.split('~'),t=all().find(t=>t.id===id);return t&&t.r[i]?{t,i:+i,r:t.r[i],L:'ABC'[t.order.indexOf(+i)]}:null};
 const tasks=()=>all().flatMap(t=>t.order.map(i=>keyOf(t,i)));
-const mean=a=>a.length?ss.mean(a):0, f1=n=>n.toFixed(1);
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0, f1=n=>n.toFixed(1);
 /* everything stays in this browser */
 const KEY='reply-review-bench', readAll=()=>JSON.parse(localStorage.getItem(KEY)||'{}');
 const save=(id,data)=>{try{const a=readAll();if(data)a[id]=data;else delete a[id];localStorage.setItem(KEY,JSON.stringify(a));$('saved').textContent='Saved in this browser'}catch(e){$('saved').textContent='Not saved: this browser is blocking storage.'}};
@@ -269,10 +225,6 @@ function mount(draft){
 }
 const current=()=>editor?.annotationStore.selected?.serializeAnnotation()||[];
 function parse(res){const o={s:{},tags:[],d:'',ref:''};for(const r of res){if(r.type==='rating')o.s[r.from_name]=r.value.rating;else if(r.type==='labels')o.tags.push({tag:r.value.labels[0],a:r.value.start,b:r.value.end,text:r.value.text});else if(r.type==='choices')o.d=r.value.choices[0];else if(r.type==='textarea')o.ref=[].concat(r.value.text).join('\n')}return o}
-const avg=p=>mean(CRIT.map(c=>p.s[c[0]]).filter(Boolean));
-/* a planted mistake counts as caught when a highlight overlaps it; a missing step when Completeness is 3 or lower */
-function caught(r,p){return(r.planted||[]).map(m=>{if(!m.q)return{...m,hit:p.s.Completeness<=3};const a=r.text.indexOf(m.q),b=a+m.q.length,h=p.tags.find(t=>t.a<b&&t.b>a);return{...m,hit:!!h,as:h?.tag}})}
-
 function queue(){
   const n=tasks().filter(k=>reviews[k]).length;$('prog').textContent=`${n} of ${tasks().length} replies scored`;
   $('queue').replaceChildren(...all().map(t=>{const li=el('li');li.append(el('b',t.subj));const d=el('div');t.order.forEach((i,j)=>{const k=keyOf(t,i),b=el('button','ABC'[j]);b.id='q-'+k;if(reviews[k])b.className='done';if(k===cur){b.setAttribute('aria-current','true');li.className='cur'}b.setAttribute('aria-label',`${t.subj}, reply ${'ABC'[j]}${reviews[k]?', scored':''}`);b.onclick=()=>open(k);d.append(b)});li.append(d);return li}))}
@@ -280,18 +232,19 @@ function open(k,draft){
   if(!find(k))k=tasks()[0];cur=k;const c=find(k);queue();
   $('subj').textContent=c.t.subj;$('meta').textContent=[c.t.meta,c.t.lang].filter(Boolean).join(' · ');$('msg').textContent=c.t.msg;$('policy').replaceChildren(...c.t.pol.map(p=>el('li',p)));
   $('rname').textContent='Reply '+c.L;$('saved').textContent='';mount(draft);after()}
-function after(){
-  const c=find(cur),rv=reviews[cur];$('submit').textContent=rv?'Update review':'Submit review';$('after').hidden=!rv;if(!rv)return;
-  const p=parse(rv.result);$('a-h').textContent=`You gave ${c.r.source} ${f1(avg(p))} out of 5`;
-  const k=caught(c.r,p),has=c.r.planted;
+async function after(){
+  const k0=cur,c=find(cur),rv=reviews[cur];$('submit').textContent=rv?'Update review':'Submit review';$('after').hidden=true;if(!rv)return;
+  let d;try{d=await py({action:'review',result:rv.result,text:c.r.text,planted:c.r.planted})}catch(e){$('saved').textContent=DOWN;return}
+  if(k0!==cur)return;const k=d.caught,has=c.r.planted;$('after').hidden=false;
+  $('a-h').textContent=`You gave ${c.r.source} ${f1(d.average)} out of 5`;
   $('a-p').textContent=!has?'This is one of your own tickets, so there is no answer key.':k.length?`This sample had ${k.length} planted ${k.length>1?'mistakes':'mistake'}.`:'Nothing was planted here. This is meant to be a good reply.';
   $('a-l').replaceChildren(...k.map(m=>{const li=el('li');li.append(el('span',m.hit?'Caught. ':'Missed. ',m.hit?'hit':'miss'),(m.q?`"${m.q}" `:'')+m.why+(m.hit&&m.as&&m.as!==m.tag?` You tagged it ${m.as}; the key says ${m.tag}.`:''));return li}));
-  judgeBox(p)}
+  judgeBox(d.review)}
 function judgeBox(p){
   const J=$('judge'),j=judges[cur],kids=[];
   J.hidden=!j;if(j){kids.push(el('p',`The second reviewer gave it ${f1(mean(CRIT.map(c=>j.scores[c[0]])))} and chose "${j.decision}".`));
     const leg=el('p','Filled dot is you, ring is the second reviewer.','small');leg.style.marginTop='8px';kids.push(leg);
-    for(const c of CRIT){const g=el('div',null,'gap'),i=el('i'),a=p.s[c[0]],b=j.scores[c[0]];i.style.setProperty('--h',(a-1)*25+'%');i.style.setProperty('--j',(b-1)*25+'%');g.append(el('span',c[0]),i,el('span',`${a} and ${b}`));kids.push(g)}}
+    for(const c of CRIT){const g=el('div',null,'gap'),i=el('i'),a=p.scores[c[0]],b=j.scores[c[0]];i.style.setProperty('--h',(a-1)*25+'%');i.style.setProperty('--j',(b-1)*25+'%');g.append(el('span',c[0]),i,el('span',`${a} and ${b}`));kids.push(g)}}
   J.replaceChildren(...kids)}
 /* match a second reviewer's export to this queue by the reply text */
 $('peer').onchange=async()=>{const f=$('peer').files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw 0;let n=0;
@@ -300,35 +253,33 @@ $('peer').onchange=async()=>{const f=$('peer').files[0];if(!f)return;try{const d
   catch(e){$('peer-s').textContent='That is not a Label Studio JSON export.'}$('peer').value=''};
 $('submit').onclick=()=>{const a=editor?.annotationStore.selected;if(!a||!a.validate())return;
   reviews[cur]={result:JSON.parse(JSON.stringify(a.serializeAnnotation())),at:Date.now()};save('review~'+cur,{kind:'review',key:cur,json:JSON.stringify(reviews[cur].result),at:reviews[cur].at});
-  queue();after();$('after').scrollIntoView({block:'nearest'})};
+  queue();after().then(()=>$('after').scrollIntoView({block:'nearest'}))};
 $('next').onclick=()=>{const k=tasks(),i=k.indexOf(cur),n=[...k.slice(i+1),...k.slice(0,i)].find(x=>!reviews[x])||k[(i+1)%k.length];open(n);$('subj').scrollIntoView({block:'start'})};
 
 /* ---------- results tab ---------- */
 const PAL=['#1d2bd8','#14110f','#8d97c9','#b3261e','#17694a','#a04a00'];
-function results(){
-  const rows=Object.keys(reviews).map(k=>({k,c:find(k),p:parse(reviews[k].result)})).filter(x=>x.c);
-  charts.forEach(c=>c.destroy());charts=[];$('r-body').hidden=!rows.length;
-  if(!rows.length){$('r-h').textContent='No scores yet';$('r-sub').textContent='Score a reply on the Review tab. This page then shows which prompt or model does best, where it slips, and how often you caught the planted mistakes.';return}
-  const names=[...new Set(rows.map(r=>r.c.r.source))].sort(),by=names.map(n=>rows.filter(r=>r.c.r.source===n)),av=by.map(g=>mean(g.map(r=>avg(r.p))));
-  const ord=av.map((v,i)=>i).sort((a,b)=>av[b]-av[a]),top=ord[0],sec=ord[1];
-  $('r-h').textContent=sec===undefined?`${names[top]} averages ${f1(av[top])} out of 5`:f1(av[top])===f1(av[sec])?`${names[top]} and ${names[sec]} are level at ${f1(av[top])}`:`${names[top]} leads with ${f1(av[top])} out of 5`;
-  const few=by.some(g=>g.length<4);
-  $('r-sub').textContent=`Based on ${rows.length} of ${tasks().length} replies. ${few?'Some sources have fewer than four scored replies, so treat this as an early read.':'Each source has at least four scored replies.'}`;
-  $('r-tab').tBodies[0].replaceChildren(...ord.map(i=>{const tr=el('tr');[names[i],by[i].length,f1(av[i]),...VERD.map(v=>by[i].filter(r=>r.p.d===v).length)].forEach(x=>tr.append(el('td',x)));return tr}));
+async function results(){
+  const keys=Object.keys(reviews).filter(find),none=!keys.length;
+  charts.forEach(c=>c.destroy());charts=[];$('r-body').hidden=true;
+  if(none){$('r-h').textContent='No scores yet';$('r-sub').textContent='Score a reply on the Review tab. This page then shows which prompt or model does best, where it slips, and how often you caught the planted mistakes.';return}
+  let d;try{d=await py({action:'report',total:tasks().length,rows:keys.map(k=>{const c=find(k);return{result:reviews[k].result,judge:judges[k]||null,source:c.r.source,text:c.r.text,planted:c.r.planted,label:`${c.t.subj}, reply ${c.L}`}})})}catch(e){$('r-h').textContent='Results are not available';$('r-sub').textContent=DOWN;return}
+  charts.forEach(c=>c.destroy());charts=[];$('r-body').hidden=false;
+  const ord=d.sources.slice().sort((a,b)=>b.average-a.average),[top,sec]=ord;
+  $('r-h').textContent=!sec?`${top.name} averages ${f1(top.average)} out of 5`:f1(top.average)===f1(sec.average)?`${top.name} and ${sec.name} are level at ${f1(top.average)}`:`${top.name} leads with ${f1(top.average)} out of 5`;
+  $('r-sub').textContent=`Based on ${d.scored} of ${d.total} replies. ${d.sources.some(x=>x.count<4)?'Some sources have fewer than four scored replies, so treat this as an early read.':'Each source has at least four scored replies.'}`;
+  $('r-tab').tBodies[0].replaceChildren(...ord.map(x=>{const tr=el('tr');[x.name,x.count,f1(x.average),...x.verdicts].forEach(v=>tr.append(el('td',v)));return tr}));
   Chart.defaults.font={family:'Inter, sans-serif',size:13};Chart.defaults.color='#14110f';Chart.defaults.animation=false;
   const opt=(mx,st)=>({indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{position:'top',align:'start',labels:{boxWidth:12}}},scales:{x:{min:0,max:mx,stacked:st,ticks:{precision:0,stepSize:mx?1:undefined},grid:{color:'#e6e8ee'}},y:{stacked:st,grid:{display:false}}}});
-  charts.push(new Chart($('ch1'),{type:'bar',data:{labels:CRIT.map(c=>c[0]),datasets:names.map((n,i)=>({label:n,backgroundColor:PAL[i%6],data:CRIT.map(c=>+mean(by[i].map(r=>r.p.s[c[0]])).toFixed(2))}))},options:opt(5,false)}));
-  charts.push(new Chart($('ch2'),{type:'bar',data:{labels:TAGS.map(t=>t[0]),datasets:names.map((n,i)=>({label:n,backgroundColor:PAL[i%6],data:TAGS.map(t=>ss.sum(by[i].map(r=>r.p.tags.filter(x=>x.tag===t[0]).length)))}))},options:opt(undefined,true)}));
-  const pl=rows.flatMap(r=>caught(r.c.r,r.p).map(m=>({...m,r}))),hit=pl.filter(m=>m.hit).length;
-  $('p-n').textContent=pl.length?`${hit} of ${pl.length}`:'None yet';$('p-t').textContent=pl.length?'Counted only in the sample replies you have scored.':'The sample replies you have scored so far had nothing planted.';
-  $('p-l').replaceChildren(...pl.filter(m=>!m.hit).slice(0,5).map(m=>el('li',`${m.r.c.t.subj}, reply ${m.r.c.L}: ${m.why}`)));
-  const g=rows.filter(r=>judges[r.k]).flatMap(r=>CRIT.map(c=>({r,c:c[0],a:r.p.s[c[0]],b:judges[r.k].scores[c[0]]}))),near=g.filter(x=>Math.abs(x.a-x.b)<=1).length,lean=mean(g.map(x=>x.a-x.b));
-  $('j-n').textContent=g.length?Math.round(near/g.length*100)+'%':'None yet';
-  $('j-t').textContent=g.length?`of ${g.length} scores were within one star of each other. ${Math.abs(lean)<.15?'Neither of you is stricter overall.':`You scored ${f1(Math.abs(lean))} stars ${lean>0?'higher':'lower'} on average.`}`:'Ask a colleague to score the same replies and send you their JSON export. Load it below to compare.';
-  $('j-l').replaceChildren(...g.filter(x=>Math.abs(x.a-x.b)>1).sort((x,y)=>Math.abs(y.a-y.b)-Math.abs(x.a-x.b)).slice(0,5).map(x=>el('li',`${x.r.c.t.subj}, reply ${x.r.c.L}: ${x.c}, you ${x.a}, second reviewer ${x.b}`)))}
+  const sets=f=>d.sources.map((x,i)=>({label:x.name,backgroundColor:PAL[i%6],data:x[f]}));
+  charts.push(new Chart($('ch1'),{type:'bar',data:{labels:CRIT.map(c=>c[0]),datasets:sets('criteria')},options:opt(5,false)}));
+  charts.push(new Chart($('ch2'),{type:'bar',data:{labels:TAGS.map(t=>t[0]),datasets:sets('tags')},options:opt(undefined,true)}));
+  $('p-n').textContent=d.planted?`${d.hits} of ${d.planted}`:'None yet';$('p-t').textContent=d.planted?'Counted only in the sample replies you have scored.':'The sample replies you have scored so far had nothing planted.';
+  $('p-l').replaceChildren(...d.missed.map(t=>el('li',t)));
+  $('j-n').textContent=d.pairs?Math.round(d.near/d.pairs*100)+'%':'None yet';
+  $('j-t').textContent=d.pairs?`of ${d.pairs} scores were within one star of each other. ${Math.abs(d.lean)<.15?'Neither of you is stricter overall.':`You scored ${f1(Math.abs(d.lean))} stars ${d.lean>0?'higher':'lower'} on average.`}`:'Ask a colleague to score the same replies and send you their JSON export. Load it below to compare.';
+  $('j-l').replaceChildren(...d.apart.map(t=>el('li',t)))}
 const give=(name,text,out)=>{const a=el('a'),u=URL.createObjectURL(new Blob([(name.endsWith('.csv')?'\ufeff':'')+text],{type:name.endsWith('.csv')?'text/csv':'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);$(out).textContent='Downloaded'};
-/* a leading = + - @ would run as a formula in Excel, so Papa Parse escapes it */
-$('x-csv').onclick=()=>give('reply-scores.csv',Papa.unparse(Object.keys(reviews).filter(find).map(k=>{const c=find(k),p=parse(reviews[k].result),j=judges[k];return{ticket:c.t.subj,language:c.t.lang,source:c.r.source,...p.s,average:avg(p).toFixed(2),decision:p.d,highlights:p.tags.map(t=>`${t.tag}: ${t.text}`).join(' | '),reference_reply:p.ref,second_reviewer_average:j?mean(CRIT.map(x=>j.scores[x[0]])).toFixed(2):'',second_reviewer_decision:j?j.decision:'',reply:c.r.text}}),{escapeFormulae:true}),'x-s');
+$('x-csv').onclick=async()=>{try{const d=await py({action:'export',rows:Object.keys(reviews).filter(find).map(k=>{const c=find(k);return{result:reviews[k].result,judge:judges[k]||null,ticket:c.t.subj,language:c.t.lang,source:c.r.source,text:c.r.text}})});give('reply-scores.csv',d.csv,'x-s')}catch(e){$('x-s').textContent=DOWN}};
 $('x-json').onclick=()=>give('label-studio-export.json',JSON.stringify(Object.keys(reviews).filter(find).map((k,i)=>{const c=find(k);return{id:i+1,data:{reply:c.r.text,ticket:c.t.msg,policy:c.t.pol.join('\n'),source:c.r.source},annotations:[{result:reviews[k].result}]}}),null,2),'x-s');
 let armed=0;$('x-clear').onclick=()=>{if(Date.now()-armed>5000){armed=Date.now();$('x-clear').textContent='Press again to clear';setTimeout(()=>$('x-clear').textContent='Clear my scores',5000);return}
   armed=0;const ids=[...Object.keys(reviews).map(k=>'review~'+k),...Object.keys(judges).map(k=>'judge~'+k)];reviews={};judges={};results();ids.forEach(i=>save(i,null))};
@@ -340,16 +291,12 @@ $('tags').append(...TAGS.map(t=>{const d=el('div'),b=el('b',t[0]);b.style.cssTex
 /* ---------- add tab ---------- */
 ['ChatGPT','Claude','Gemini'].forEach((n,i)=>{const d=el('div'),a=el('label','Where reply '+(i+1)+' came from'),x=el('input'),l=el('label','Reply '+(i+1)),y=el('textarea');x.id='f-n'+i;x.value=n;x.maxLength=40;y.id='f-r'+i;y.rows=8;a.append(x);l.append(y);d.append(a,l);$('reps').append(d)});
 const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const shuffle=n=>ss.shuffle([...Array(n).keys()]);
+const shuffle=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function addTicket(t){t={id:uid(),meta:'Your ticket',order:shuffle(t.r.length),...t};own.push(t);save('ticket~'+t.id,{kind:'ticket',json:JSON.stringify(t)});return t}
 $('f').onsubmit=e=>{e.preventDefault();const r=[0,1,2].map(i=>({source:$('f-n'+i).value.trim()||'Source '+(i+1),text:$('f-r'+i).value.trim()})).filter(x=>x.text);if(!r.length){$('f-s').textContent='Paste at least one reply.';return}
   const t=addTicket({subj:$('f-subj').value.trim(),lang:$('f-lang').value.trim(),msg:$('f-msg').value.trim(),pol:$('f-pol').value.split('\n').map(s=>s.trim()).filter(Boolean),r});$('f').reset();$('f-s').textContent='';mine();show('review');open(keyOf(t,t.order[0]))};
-const COLS=['ticket','language','message','policy','source','reply'];
-$('csv').onchange=()=>{const file=$('csv').files[0];if(!file)return;Papa.parse(file,{header:true,skipEmptyLines:'greedy',transformHeader:h=>h.trim().toLowerCase(),complete({data,meta}){
-  const miss=COLS.filter(c=>!meta.fields?.includes(c));$('csv').value='';if(miss.length){$('csv-s').textContent='Missing columns: '+miss.join(', ')+'.';return}
-  const g=new Map();let skip=0;for(const d of data){if(!d.ticket?.trim()||!d.reply?.trim()||!d.message?.trim()){skip++;continue}const k=d.ticket.trim();if(!g.has(k))g.set(k,{subj:k,lang:d.language?.trim()||'English',msg:d.message.trim(),pol:(d.policy||'').split('\n').map(s=>s.trim()).filter(Boolean),r:[]});const t=g.get(k);t.r.length<3?t.r.push({source:d.source?.trim()||'Unknown',text:d.reply.trim()}):skip++}
-  g.forEach(addTicket);mine();queue();$('csv-s').textContent=`Added ${g.size} ${g.size===1?'ticket':'tickets'}.${skip?` Skipped ${skip} rows that were incomplete or beyond three replies for a ticket.`:''}`},error(e){$('csv-s').textContent='Could not read that file. '+e.message}})};
-$('tpl').onclick=()=>give('reply-review-template.csv',Papa.unparse(SAMPLES.slice(3,4).flatMap(t=>t.r.map(r=>({ticket:t.subj,language:t.lang,message:t.msg,policy:t.pol.join('\n'),source:r.source,reply:r.text}))),{columns:COLS}),'csv-s');
+$('csv').onchange=async()=>{const file=$('csv').files[0];if(!file)return;try{const d=await py({action:'import',text:await file.text()});if(d.error){$('csv-s').textContent=d.error}else{d.tickets.forEach(addTicket);mine();queue();const n=d.tickets.length;$('csv-s').textContent=`Added ${n} ${n===1?'ticket':'tickets'}.${d.skipped?` Skipped ${d.skipped} rows that were incomplete or beyond three replies for a ticket.`:''}`}}catch(e){$('csv-s').textContent=DOWN}$('csv').value=''};
+$('tpl').onclick=async()=>{try{give('reply-review-template.csv',(await py({action:'template'})).csv,'csv-s')}catch(e){$('csv-s').textContent=DOWN}};
 function mine(){$('mine').replaceChildren(...own.map(t=>{const li=el('li'),b=el('button','Remove','btn');b.setAttribute('aria-label','Remove '+t.subj);b.onclick=()=>{own=own.filter(x=>x!==t);t.r.forEach((_,i)=>{const k=keyOf(t,i);if(reviews[k]){delete reviews[k];save('review~'+k,null)}if(judges[k]){delete judges[k];save('judge~'+k,null)}});save('ticket~'+t.id,null);mine();if(!find(cur))open(tasks()[0]);else queue()};li.append(el('span',`${t.subj} (${t.r.length} ${t.r.length===1?'reply':'replies'})`),b);return li}))}
 
 /* ---------- tabs and start ---------- */
@@ -357,9 +304,10 @@ const TABS=['review','results','rubric','add'];
 function show(t){tab=t;for(const x of TABS){$(x).hidden=x!==t;$('t-'+x).setAttribute('aria-selected',x===t)}if(t==='results')results();if(t==='add')mine()}
 TABS.forEach(x=>$('t-'+x).onclick=()=>show(x));
 function load(){try{for(const v of Object.values(readAll())){if(v.kind==='ticket')own.push(JSON.parse(v.json));else if(v.kind==='review')reviews[v.key]={result:JSON.parse(v.json),at:v.at};else if(v.kind==='judge')judges[v.key]={scores:v.scores,decision:v.decision}}}catch(e){$('saved').textContent='Could not load your saved scores.'}}
-function start(){
-  const miss=[['LabelStudio','Label Studio'],['Chart','Chart.js'],['Papa','Papa Parse'],['ss','simple-statistics']].filter(x=>!window[x[0]]).map(x=>x[1]);
+async function start(){
+  const miss=[['LabelStudio','Label Studio'],['Chart','Chart.js']].filter(x=>!window[x[0]]).map(x=>x[1]);
   if(miss.length){$('fail').hidden=false;$('fail').firstElementChild.textContent=`${miss.join(' and ')} did not load from cdn.jsdelivr.net, so this page cannot run. Check your connection or ad blocker and reload.`;return}
+  try{SAMPLES=await py()}catch(e){$('fail').hidden=false;$('fail').firstElementChild.textContent=DOWN;return}
   load();open(cur);show('review')}
 start();
 }
