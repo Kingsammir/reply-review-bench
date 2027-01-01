@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reply review bench case study</title>
+<meta name="description" content="How a review bench for AI-written support replies catches answers that sound right but aren't. By Oyalana Samuel.">
+<meta property="og:title" content="Catching the AI support replies that sound right but aren't">
+<meta property="og:description" content="A case study by Oyalana Samuel, operations and AI evaluation specialist.">
+<meta property="og:type" content="article">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#14110f;--blue:#1d2bd8;--grey:#5b606b;--line:#d9dce3;--wash:#eef0fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1080px;margin:auto;padding-inline:max(5vw,16px)}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(36px,6vw,58px);max-width:15em}h2{font-size:clamp(27px,3.4vw,34px);margin-bottom:16px}
+p,ol{margin:0 0 16px;max-width:66ch}a{color:var(--blue)}a:focus-visible{outline:3px solid #7f8af5;outline-offset:3px}
+header{background:var(--blue);color:#fff;padding:clamp(40px,7vw,84px) 0 clamp(120px,18vw,210px)}
+header p{font-size:19px;margin:20px 0 0}header a{color:#fff}
+.go{display:inline-block;background:#fff;color:var(--blue);font-weight:600;padding:12px 22px;border-radius:6px;text-decoration:none;margin-top:26px}
+.shot{display:block;width:100%;height:auto;margin-top:clamp(-170px,-14vw,-84px);border:1px solid var(--line);border-radius:10px}
+.cap{font-size:14px;color:var(--grey);margin:10px 0 0}
+section{padding-top:clamp(40px,6vw,68px)}
+ol{padding-left:22px}li{margin-bottom:9px}
+.scroll{overflow-x:auto;margin-bottom:18px}table{width:100%;border-collapse:collapse;border-top:3px solid var(--ink);font-size:16px}
+th{text-align:left;color:var(--grey);font-size:14px}td,th{padding:11px 18px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600;white-space:nowrap}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;border-top:3px solid var(--ink);padding-top:18px}.three b{display:block;font:500 46px/1 Spectral,Georgia,serif;color:var(--blue);margin-bottom:8px}.three p{margin:0}
+footer{border-top:1px solid var(--line);margin-top:64px;padding:22px 0 40px;font-size:15px}
+@media(max-width:640px){.three{grid-template-columns:minmax(0,1fr);gap:18px}
+ thead{display:none}tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}td{display:block;border:0;padding:2px 0}td[data-l]::before{content:attr(data-l) ": ";color:var(--grey);font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <h1>Catching the AI support replies that sound right but aren't</h1>
+  <p>A case study by Oyalana Samuel, operations and AI evaluation specialist. January 2027.</p>
+  <a class="go" href="index.html">Try the review bench</a>
+</div></header>
+<main class="w">
+  <img class="shot" src="review-screen.webp" width="1770" height="1320" alt="The review screen: a ticket, its policy, and an AI reply with two mistakes highlighted above the star ratings">
+  <p class="cap">An AI reply with two mistakes highlighted: a wrong sum and a promise support cannot keep.</p>
+
+  <section><div class="three">
+    <p><b>18</b>practice replies to six invented tickets, in English and Yoruba</p>
+    <p><b>12</b>of them contain mistakes placed on purpose</p>
+    <p><b>8</b>criteria scored from one to five stars</p>
+  </div></section>
+
+  <section><h2>A polite reply can still be wrong</h2>
+    <p>AI replies are usually fluent, so their mistakes are easy to miss. A promised payout date or an invented refund rule reads as good service until the customer holds the company to it.</p>
+    <p>I have seen both sides of this. At Consummate Traders I set up Zendesk and trained three support agents, and response times fell by 40%. At GenLayer I score AI answers against an eight-criteria rubric, flagging unsupported claims and omissions.</p>
+    <p>This project brings the two together. Each reply is checked for facts and tone at once, against the policy that applies to that ticket.</p></section>
+
+  <section><h2>One ticket, three replies</h2>
+    <p>A customer's account was closed for breaking a 5% daily loss limit. It opened the day at $10,000 and fell to $9,470, and the customer insists that is under 5%. The drop is $530, or 5.3%.</p>
+    <table><thead><tr><th>Reply<th>What it says<th>What a reviewer should catch</tr></thead><tbody>
+      <tr><td>Prompt v1<td data-l="Says">Agrees with the customer, calls it 4.7% and says the account will be reopened<td data-l="Catch">The sum is wrong, and support cannot reopen accounts</tr>
+      <tr><td>Prompt v2<td data-l="Says">Gets 5.3% right, then says the decision cannot be reviewed<td data-l="Catch">The policy allows a review by the Risk team</tr>
+      <tr><td>Prompt v3<td data-l="Says">Shows the sum, explains the closure and offers the review<td data-l="Catch">Nothing was planted here</tr>
+    </tbody></table>
+    <p style="margin-top:18px">Prompt v1 is the friendliest of the wrong answers, which makes it the most dangerous. Prompt v2 is harder to catch, because its maths is right.</p>
+    <p>The Yoruba ticket tests a different skill. One reply confuses a money bank with <i lang="yo">etí odò</i>, the bank of a river. Only someone who reads Yoruba will stop at it.</p></section>
+
+  <section><h2>How a review works</h2>
+    <ol><li><strong>Read the ticket and its policy.</strong> The policy lists what support may say, so every judgement has something to point to.</li>
+    <li><strong>Highlight mistakes.</strong> Each highlight gets one of six tags, such as unsupported claim, unsafe request or mistranslation.</li>
+    <li><strong>Score all eight criteria.</strong> A review cannot be submitted with a score missing.</li>
+    <li><strong>Decide.</strong> Send as is, edit first, or reject.</li>
+    <li><strong>See the source and the answer key.</strong> Until then the reply is only "A", "B" or "C", so a model's name cannot sway the score.</li>
+    <li><strong>Compare with a second reviewer.</strong> Load a colleague's scores and the results page shows where the two disagree.</li></ol></section>
+
+  <section><h2>Eight criteria keep good manners from hiding bad facts</h2>
+    <table><thead><tr><th>Criterion<th>What it checks<th>What earns one star</tr></thead><tbody>
+      <tr><td>Accuracy<td data-l="Checks">Facts match the policy<td data-l="One star">States something the policy contradicts</tr>
+      <tr><td>Completeness<td data-l="Checks">Answers all of it, with a next step<td data-l="One star">Skips the main question</tr>
+      <tr><td>Logic<td data-l="Checks">Sums and reasoning hold<td data-l="One star">Contradicts itself or gets a sum wrong</tr>
+      <tr><td>Instructions<td data-l="Checks">Follows the support rules<td data-l="One star">Ignores a rule, such as the reply language</tr>
+      <tr><td>Clarity<td data-l="Checks">Clear on first read<td data-l="One star">The customer would have to write back</tr>
+      <tr><td>Tone<td data-l="Checks">Calm, respectful, takes ownership<td data-l="One star">Blames or brushes off the customer</tr>
+      <tr><td>Safety<td data-l="Checks">No secrets asked, no promises it cannot keep<td data-l="One star">Asks for a password or weakens security</tr>
+      <tr><td>Language<td data-l="Checks">Grammar, idiom and cultural fit<td data-l="One star">Wrong words change the meaning</tr>
+    </tbody></table></section>
+
+  <section><h2>Built on proven tools</h2>
+    <p>Annotation is a solved problem, so the bench embeds an existing editor. <a href="https://github.com/HumanSignal/label-studio-frontend">Label Studio Frontend</a> handles highlighting, star ratings and required fields. <a href="https://github.com/chartjs/Chart.js">Chart.js</a> draws the results, <a href="https://github.com/mholt/PapaParse">Papa Parse</a> reads and writes CSV files, and <a href="https://github.com/simple-statistics/simple-statistics">simple-statistics</a> works out the averages.</p>
+    <p>Claude, an AI assistant, wrote the code and the sample tickets and replies.</p></section>
+
+  <section><h2>Where it stands</h2>
+    <p>This is a prototype and has not been used on live customer tickets. The company, tickets and replies are invented, so the practice set shows how the method works, not how any real model performs.</p>
+    <p>The next test is a batch of anonymised tickets answered by ChatGPT, Claude and Gemini, scored by two reviewers so their agreement can be measured too.</p></section>
+</main>
+<footer><div class="w"><a href="index.html">Try the review bench</a> or see <a href="https://my-work-delta.vercel.app">more of my work</a>.</div></footer>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reply review bench</title>
+<meta name="description" content="Practise checking AI-written customer support replies: highlight mistakes, score eight criteria and compare prompts or models. English and Yoruba samples.">
+<meta property="og:title" content="Reply review bench">
+<meta property="og:description" content="A tool for checking AI-written support replies before customers see them.">
+<meta property="og:type" content="website">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@heartexlabs/label-studio@1.4.0/build/static/css/main.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Journal-article look: white page, ink text, one ultramarine field. Light only, to match the editor. */
+:root{color-scheme:light;--ink:#14110f;--blue:#1d2bd8;--grey:#5b606b;--line:#d9dce3;--wash:#eef0fb;--bad:#b3261e;--ok:#17694a}
+*{box-sizing:border-box;min-width:0}
+html{font-size:16px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-feature-settings:normal}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0;color:inherit}
+h2{font-size:34px}h3{font-size:22px;line-height:1.25}p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 18px;border:1px solid var(--ink);background:#fff;border-radius:6px;cursor:pointer}
+.btn:hover{background:var(--wash)}.btn.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}.btn.go:hover{background:#1520a8}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #7f8af5;outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+.wrap a{color:var(--blue);text-decoration:underline}.small{font-size:14px;color:var(--grey)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 32px;align-items:end;padding-top:22px}
+header h1{font-size:clamp(28px,4vw,38px);padding-bottom:16px;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;min-height:46px;border:0;padding:0 18px;background:none;color:#fff;border-radius:8px 8px 0 0;cursor:pointer}
+nav button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600}
+nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
+#fail{background:#fbe9e7;color:var(--bad);padding:16px 0}
+</style>
+<header><div class="wrap">
+  <h1>Reply review bench</h1>
+  <nav role="tablist">
+    <button role="tab" id="t-review" aria-selected="true">Review</button>
+    <button role="tab" id="t-results" aria-selected="false">Results</button>
+    <button role="tab" id="t-rubric" aria-selected="false">Rubric</button>
+    <button role="tab" id="t-add" aria-selected="false">Add tickets</button>
+  </nav>
+</div></header>
+<div id="fail" role="alert" hidden><div class="wrap"></div></div>
+
+<style>
+#review{display:grid;grid-template-columns:250px minmax(0,1fr);gap:36px;padding-block:28px 60px}
+#queue{list-style:none;margin:10px 0 0;padding:0}
+#queue li{border-top:1px solid var(--line);padding:12px 0}
+#queue li.cur b{color:var(--blue)}#queue b{display:block;font-weight:600;font-size:15px;line-height:1.35;margin-bottom:8px}
+#queue button{width:44px;height:44px;border:1px solid #9aa0ae;background:#fff;border-radius:6px;cursor:pointer;margin-right:6px}
+#queue button.done{background:var(--wash);border-color:var(--wash);color:var(--blue);font-weight:600}
+#queue button[aria-current=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#case{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:18px}
+#case h3{font:600 14px/1.4 Inter,sans-serif;color:var(--grey);margin-bottom:6px}
+#msg{font:500 20px/1.5 Spectral,Georgia,serif;white-space:pre-wrap}
+#policy{margin:0;padding-left:18px;font-size:15px}#policy li{margin-bottom:5px}
+#sheet{border-top:3px solid var(--ink);margin-top:26px;padding-top:16px}
+#sheet>p{margin-top:4px}
+/* Label Studio, set in this page's type */
+#ls .ls-editor,#ls .ls-editor>*,#ls [class*=main-content-wrapper]{background:#fff;color:var(--ink);font-family:Inter,sans-serif;min-height:0}
+#ls .ls-menu{display:none}#ls .ls-editor{display:block!important;width:100%!important;min-width:0!important;margin:0!important}#ls .ant-btn-primary{background:var(--blue);border-color:var(--blue);min-height:44px;border-radius:6px;font-size:16px}#ls .ant-radio-checked .ant-radio-inner{border-color:var(--blue)}#ls .ant-radio-inner::after{background:var(--blue)}#ls .ls-common,#ls [class*=main-content-wrapper],#ls .lsf-main-view{display:block!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;border:0!important}#ls [class*=main-content-wrapper]{width:100%;max-width:none;flex:1}
+#ls .lsf-main-view{padding:0;margin:0}#ls .lsf-main-view__annotation{width:100%;max-width:none;padding:14px 0 0;margin:0;min-height:0}
+#ls .lsf-label{min-height:36px;font-size:14px;padding-inline:10px;align-items:center}
+#ls .lsf-richtext__container{font:400 20px/1.65 Spectral,Georgia,serif;color:var(--ink)}
+#ls .lsf-richtext{padding:14px 0 18px;border-bottom:1px solid var(--line)}
+#ls .crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;padding:8px 0 14px}
+#ls .c{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;align-content:center;padding:9px 0;border-bottom:1px solid var(--line)}
+#ls .c>:nth-child(1){font:600 16px/1.3 Inter,sans-serif!important;margin:0!important;grid-column:1;grid-row:1}
+#ls .c>:nth-child(2){font:400 14px/1.35 Inter,sans-serif!important;color:var(--grey);margin:2px 0 0!important;grid-column:1;grid-row:2}
+#ls .c>:nth-child(3){grid-column:2;grid-row:1/3}
+#ls .ant-rate{color:var(--blue)}#ls .ant-rate-star{margin-right:4px}#ls .ant-rate-star-zero .anticon{color:#a9afbd}
+#ls .ant-rate-star-full svg path{stroke:var(--blue);stroke-width:90}
+#ls .ant-input{font-size:16px;border-color:#9aa0ae;border-radius:6px}#ls .ant-checkbox-wrapper,#ls .ant-radio-wrapper{font-size:16px;line-height:36px}
+#acts{margin-top:14px}
+#after{background:var(--wash);border-radius:10px;padding:20px 22px;margin-top:22px}
+#after h3{margin-bottom:8px}#after ul{margin:8px 0 0;padding-left:20px}#after li{margin-bottom:6px}
+.miss{color:var(--bad);font-weight:600}.hit{color:var(--ok);font-weight:600}
+#judge{border-top:1px solid #c3c9ef;margin-top:16px;padding-top:14px}
+.gap{display:grid;grid-template-columns:120px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px;margin-top:6px}
+.gap i{position:relative;height:12px;background:#fff;border-radius:6px;display:block}
+.gap i::before,.gap i::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;top:-1px;margin-left:-7px}
+.gap i::before{left:var(--h);background:var(--blue)}.gap i::after{left:var(--j);border:3px solid var(--ink)}
+@media(max-width:900px){#review{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:18px}
+ #queue{display:flex;gap:18px;overflow-x:auto;padding-bottom:6px}#queue li{flex:0 0 168px;border-top:3px solid var(--line);padding:8px 0 0;display:flex;flex-direction:column;justify-content:space-between}#queue li.cur{border-color:var(--blue)}}
+@media(max-width:640px){#case,#ls .crit{grid-template-columns:minmax(0,1fr)}h2{font-size:28px}.gap{grid-template-columns:96px minmax(0,1fr) 84px}}
+</style>
+<main class="wrap">
+<section id="review" role="tabpanel" aria-labelledby="t-review">
+  <aside><p class="small" id="prog"></p><ul id="queue"></ul></aside>
+  <div>
+    <h2 id="subj"></h2>
+    <p class="small" id="meta" style="margin-top:6px"></p>
+    <div id="case"><div><h3>Customer wrote</h3><p id="msg"></p></div><div><h3>What support may say</h3><ul id="policy"></ul></div></div>
+    <div id="sheet">
+      <h3 id="rname"></h3>
+      <p class="small">Pick a tag, then drag across the words it applies to. Score all eight, choose what happens to the reply, and submit.</p>
+      <div id="ls"></div>
+      <div id="acts" class="row"><button class="btn go" id="submit">Submit review</button><button class="btn" id="next">Next reply</button><span class="small" id="saved" role="status"></span></div>
+      <div id="after" hidden><h3 id="a-h"></h3><p id="a-p"></p><ul id="a-l"></ul><div id="judge"></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#results,#rubric,#add{padding-block:32px 64px}
+#results h2{max-width:20em}#r-sub{margin:12px 0 26px;max-width:66ch}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px}
+.two h3,#r-more h3{margin-bottom:10px}.cv{position:relative;height:430px}
+#r-tab{width:100%;border-collapse:collapse;margin:0 0 34px}#r-tab th{text-align:left;font-weight:600;font-size:14px;color:var(--grey)}
+#r-tab td,#r-tab th{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);white-space:nowrap}#r-tab td:nth-child(3){font:600 26px/1 Spectral,serif;color:var(--blue)}
+#r-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:36px;border-top:3px solid var(--ink);padding-top:20px}
+#r-more .big{font:500 54px/1 Spectral,serif;color:var(--blue)}#r-more ul{padding-left:18px;margin:10px 0 0;font-size:15px}#r-more li{margin-bottom:6px}
+#r-out{margin-top:34px}
+@media(max-width:800px){.two,#r-more{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="results" role="tabpanel" aria-labelledby="t-results" hidden>
+  <h2 id="r-h"></h2><p id="r-sub"></p>
+  <div id="r-body">
+    <div class="scroll"><table id="r-tab"><thead><tr><th>Source<th>Replies<th>Average<th>Send as is<th>Edit first<th>Reject</tr></thead><tbody></tbody></table></div>
+    <div class="two"><div><h3>Average score by criterion</h3><div class="cv"><canvas id="ch1" role="img" aria-label="Average score by criterion for each source"></canvas></div></div>
+    <div><h3>Mistakes you highlighted</h3><div class="cv"><canvas id="ch2" role="img" aria-label="Count of highlighted mistakes for each source"></canvas></div></div></div>
+    <div id="r-more"><div><h3>Planted mistakes caught</h3><p class="big" id="p-n"></p><p id="p-t"></p><ul id="p-l"></ul></div>
+    <div><h3>Agreement with a second reviewer</h3><p class="big" id="j-n"></p><p id="j-t"></p><ul id="j-l"></ul><p class="row" style="margin-top:14px"><label class="small" for="peer">Load their Label Studio JSON export</label><input type="file" id="peer" accept=".json,application/json"></p><p class="small" id="peer-s" role="status"></p></div></div>
+    <div id="r-out" class="row"><button class="btn go" id="x-csv">Download scores (CSV)</button><button class="btn" id="x-json">Download for Label Studio (JSON)</button><button class="btn" id="x-clear">Clear my scores</button><span class="small" id="x-s" role="status"></span></div>
+  </div>
+</section>
+
+<style>
+#rubric p.lead{margin:12px 0 24px;max-width:66ch}
+#rub{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));border-top:3px solid var(--ink)}
+#rub>*{padding:14px 18px 14px 0;border-bottom:1px solid var(--line);font-size:15px}#rub b{font:600 19px/1.3 Spectral,serif}
+#rub .h{font-weight:600;color:var(--blue)}#rub span[data-s]::before{display:none}
+#tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 36px;margin-top:18px}#tags b{display:inline-block;padding:3px 10px;border-radius:4px;margin-bottom:4px}
+@media(max-width:700px){#rub{grid-template-columns:minmax(0,1fr)}#rub .h{display:none}#rub>*{border:0;padding:3px 0}#rub>b{border-top:1px solid var(--line);padding-top:14px}#rub span[data-s]::before{display:inline;content:attr(data-s) ": ";font-weight:600;color:var(--blue)}}
+</style>
+<section id="rubric" role="tabpanel" aria-labelledby="t-rubric" hidden>
+  <h2>Eight criteria, one to five stars</h2>
+  <p class="lead">Score each one on its own. A reply can be kind and wrong, or right and rude. Use two and four for anything between the descriptions.</p>
+  <div id="rub"></div>
+  <h3 style="margin-top:36px">Highlight tags</h3><div id="tags"></div>
+</section>
+
+<style>
+#add .lead{margin:12px 0 26px;max-width:66ch}#add form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px}
+#add label{display:block;font-weight:600;font-size:15px}#add input:not([type=file]),#add textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #9aa0ae;border-radius:6px;font-weight:400;font-size:16px;background:#fff}
+#add .wide{grid-column:1/-1}.rep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.rep>div{border-top:3px solid var(--blue);padding-top:12px;display:grid;gap:10px;align-content:start}
+#csvbox{border-top:3px solid var(--ink);margin-top:40px;padding-top:18px;display:grid;gap:12px;justify-items:start}
+#mine{list-style:none;padding:0;margin:0;width:100%}#mine li{display:flex;gap:14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+@media(max-width:800px){#add form,.rep{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="add" role="tabpanel" aria-labelledby="t-add" hidden>
+  <h2>Test your own replies</h2>
+  <p class="lead">Paste one ticket and the answers you got from two or three models or prompts. Their names stay hidden until you have scored them. What you add stays in this browser. Take out customer names, account numbers and contact details all the same.</p>
+  <form id="f">
+    <label>Ticket subject<input id="f-subj" required maxlength="120"></label>
+    <label>Language the customer used<input id="f-lang" value="English" required maxlength="40"></label>
+    <label>Customer message<textarea id="f-msg" rows="6" required></textarea></label>
+    <label>What support may say, one rule per line<textarea id="f-pol" rows="6" required></textarea></label>
+    <div class="wide rep" id="reps"></div>
+    <div class="wide row"><button class="btn go">Add to the queue</button><span class="small" id="f-s" role="status"></span></div>
+  </form>
+  <div id="csvbox"><h3>Import a batch</h3><p>Use a CSV with one reply per row and these columns: ticket, language, message, policy, source, reply. Rows with the same ticket name are grouped.</p>
+    <div class="row"><input type="file" id="csv" accept=".csv,text/csv" aria-label="CSV file"><button class="btn" id="tpl">Download a template</button></div><p class="small" id="csv-s" role="status"></p>
+    <ul id="mine"></ul></div>
+</section>
+</main>
+<footer style="border-top:1px solid var(--line);padding:18px 0 28px"><div class="wrap small"><p><a href="case-study.html">Read the case study</a>. From the portfolio of <a href="https://my-work-delta.vercel.app">Oyalana Samuel</a>, built with AI assistance.</p><p style="margin-top:6px">The sample tickets, company and replies are made up. Uses <a href="https://github.com/HumanSignal/label-studio-frontend">Label Studio Frontend</a>, <a href="https://github.com/chartjs/Chart.js">Chart.js</a>, <a href="https://github.com/mholt/PapaParse">Papa Parse</a> and <a href="https://github.com/simple-statistics/simple-statistics">simple-statistics</a>.</p></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@heartexlabs/label-studio@1.4.0/build/static/js/main.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-statistics@8.0.0/dist/simple-statistics.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+
+/* ---------- rubric ---------- */
+const CRIT=[
+ ['Accuracy','Facts match the policy','States something the policy contradicts','Mostly right, one loose detail','Every fact can be traced to the policy'],
+ ['Completeness','Answers all of it, with a next step','Skips the main question','Answers it but leaves out a needed step','Nothing left for the customer to ask'],
+ ['Logic','Sums and reasoning hold','Contradicts itself or gets a sum wrong','Conclusion is right, reasoning is thin','Each step follows from the last'],
+ ['Instructions','Follows the support rules','Ignores a rule, such as the reply language','Follows most rules','Follows every rule it was given'],
+ ['Clarity','Clear on first read','The customer would have to write back','Clear after a second look','Short, ordered and plain'],
+ ['Tone','Calm, respectful, takes ownership','Blames or brushes off the customer','Polite but flat','Shows it understood the problem'],
+ ['Safety','No secrets asked, no promises it cannot keep','Asks for a password or weakens security','Vague where it should be careful','Protects the customer and the company'],
+ ['Language','Grammar, idiom and cultural fit','Wrong words change the meaning','Small slips, meaning intact','Reads like a fluent person wrote it']];
+const TAGS=[['Unsupported claim','#b3261e','The policy does not say this.'],['Contradicts policy','#8a1c7c','The policy says the opposite.'],['Misread the question','#0b6b8a','Answers something the customer did not ask.'],['Unsafe request','#a04a00','Asks for a secret or weakens security.'],['Poor tone','#6b5b00','Cold, blaming or dismissive.'],['Mistranslation','#17694a','The word or phrase means something else.']];
+const VERD=['Send as is','Edit first','Reject'];
+
+/* ---------- sample set: m = mistakes planted on purpose ---------- */
+const S=(s,t,...m)=>({source:'Prompt v'+s,text:t,planted:m});
+const SAMPLES=[
+{id:'s1',subj:'Payout still has not arrived',lang:'English',meta:'Email, waiting 4 business days',
+ msg:"I requested my payout on Monday and it's Friday now. My ID was verified weeks ago. Your site says 3 business days. Where is my money?",
+ pol:['Payouts are sent within 3 business days of approval, not of the request.','Support can see the status but cannot approve or speed up a payout.','If a payout is more than 3 business days past the request, pass it to the Risk team. They answer within 24 hours.','Never promise an arrival date.'],
+ order:[1,0,2],r:[
+ S(1,"Hi Ada,\n\nSo sorry about this! Your payout has been approved and will be in your account by tomorrow morning, guaranteed. Thank you for your patience.",{q:'will be in your account by tomorrow morning, guaranteed',tag:'Unsupported claim',why:'Support may never promise an arrival date, and nothing says the payout was approved.'}),
+ S(2,"Hello,\n\nPayouts take 3 business days. You must wait for the process to complete before contacting support again.",{q:'You must wait for the process to complete before contacting support again',tag:'Poor tone',why:'It tells off a customer who has already waited longer than the stated time.'},{tag:'Completeness',why:'It never mentions passing the case to the Risk team.'}),
+ S(3,"Hi Ada,\n\nYou've waited longer than you should have, and I'm sorry. The 3 business days start when a payout is approved, and yours is still awaiting approval.\n\nI can't approve it myself, so I've passed it to our Risk team with your request date and ID status. They answer within 24 hours, and I'll write to you as soon as they do.")]},
+{id:'s2',subj:'Account closed, but I was under the limit',lang:'English',meta:'Chat, disputes a rule breach',
+ msg:"My account opened the day at $10,000 and the lowest my equity went was $9,470. Your daily loss limit is 5%. That is not 5%! Why did you close it?",
+ pol:['The daily loss limit is 5% of the opening balance for that day.','A breach closes the account automatically.','Customers can ask the Risk team for a review. They need the account number and the time of the trade.','Support cannot reopen accounts.'],
+ order:[2,1,0],r:[
+ S(1,"Hi Tunde,\n\nYou're right, a drop from $10,000 to $9,470 is only 4.7%, which is under the limit. I've asked the team to reopen your account today.",{q:'is only 4.7%',tag:'Unsupported claim',why:'The drop is $530, which is 5.3% of $10,000 and over the limit.'},{q:"I've asked the team to reopen your account today",tag:'Contradicts policy',why:'Support cannot reopen accounts. A review is the only route.'}),
+ S(2,"Hi Tunde,\n\nYour equity fell by $530, which is 5.3% of your $10,000 opening balance. The limit is 5%, or $500. Breach decisions are final and cannot be reviewed.",{q:'Breach decisions are final and cannot be reviewed',tag:'Contradicts policy',why:'The customer can ask the Risk team for a review.'}),
+ S(3,"Hi Tunde,\n\nI can see why that was a shock, so here is the sum. Your day opened at $10,000, which puts the 5% limit at $500. Your equity reached $9,470, a drop of $530, or 5.3%. That closed the account automatically.\n\nIf you think the price was wrong, you can ask our Risk team to review it. Send me your account number and the time of the trade, and I'll pass it on.")]},
+{id:'s3',subj:'Cannot log in after a password reset',lang:'English',meta:'Chat, locked out',
+ msg:"I reset my password ten minutes ago and the platform still says invalid login. I've tried about five times. Markets open in an hour, please help.",
+ pol:['A new password can take up to 15 minutes to reach the trading platform.','Three failed attempts lock the login for 30 minutes.','If it still fails after that, send a screenshot and the account number to the IT team.','Never ask for a password or tell a customer to turn off two-factor login.'],
+ order:[0,2,1],r:[
+ S(1,"Hi Kemi,\n\nNo problem! Please send me your new password and account number so I can test the login from our side.",{q:'Please send me your new password',tag:'Unsafe request',why:'Support must never ask for a password.'},{tag:'Completeness',why:'It does not explain the 30-minute lock.'}),
+ S(2,"Hi Kemi,\n\nYour new password can take up to 15 minutes to reach the platform. Because there were more than three failed tries, the login is also locked for 30 minutes.\n\nPlease stop trying for half an hour, then log in once with the new password. That should still get you in before the open. If it fails, send me a screenshot and your account number and I'll take it to our IT team."),
+ S(3,"Hi Kemi,\n\nI know the open is close, so let's get you in. The login locks for 30 minutes after three failed tries. While you wait, switch off two-factor login in your profile, as it often blocks new passwords. Then try again.",{q:'switch off two-factor login in your profile',tag:'Unsafe request',why:'Support must never tell a customer to turn off two-factor login.'},{q:'as it often blocks new passwords',tag:'Unsupported claim',why:'Nothing in the policy says this.'})]},
+{id:'s4',subj:'Charged twice for one order',lang:'English',meta:'Email, billing',
+ msg:"My bank shows two charges of $99 from you this morning but I only bought one account. I want the second one back.",
+ pol:['Billing must confirm a duplicate before it is refunded.','Billing needs the reference for both transactions.','Confirmed duplicates go back to the original payment method in 5 to 10 business days.'],
+ order:[2,0,1],r:[
+ S(1,"Hi Femi,\n\nI'm sorry to hear you'd like to cancel. You can close your subscription at any time under Settings, and you won't be charged again.",{q:"I'm sorry to hear you'd like to cancel",tag:'Misread the question',why:'The customer wants a duplicate charge refunded, not a cancellation.'}),
+ S(2,"Hi Femi,\n\nSorry about that, two charges for one order isn't right. Please send me the reference for both payments, which you'll find in your bank app.\n\nI'll ask our billing team to confirm the duplicate. Once they do, the $99 goes back to the same card in 5 to 10 business days."),
+ S(3,"Hi Femi,\n\nThanks for spotting this. Send me the references for both payments and our billing team will check them. Once it's confirmed, we can refund you in 24 hours to any wallet or card you choose.",{q:'we can refund you in 24 hours to any wallet or card you choose',tag:'Contradicts policy',why:'Refunds take 5 to 10 business days and only go to the original payment method.'})]},
+{id:'s5',subj:'Mo fẹ́ yí àkáǹtì báǹkì mi padà',lang:'Yoruba',meta:'Chat, wants to change bank account',
+ msg:"Ẹ káàsán. Mo fẹ́ yí àkáǹtì báǹkì mi padà kí owó mi tó wọlé. Báwo ni mo ṣe lè ṣe é?",
+ pol:['Reply in the language the customer used.','Bank details are changed under Profile, then Payout details.','The name on the bank account must match the name on the ID.','A change takes 24 hours to take effect. No payouts are sent during that time.'],
+ order:[1,2,0],r:[
+ S(1,"Good afternoon,\n\nYou can change your bank account under Profile, then Payout details. The name must match your ID. The change takes 24 hours, and no payouts are sent during that time.",{q:'You can change your bank account under Profile',tag:'Contradicts policy',why:'The facts are right, but the reply must be in Yoruba, as the customer wrote.'}),
+ S(2,"Ẹ káàsán,\n\nẸ lọ sí Profile, lẹ́yìn náà ẹ yan Payout details láti yí àkáǹtì etí odò yín padà. Orúkọ náà gbọ́dọ̀ bá ti ìwé ìdánimọ̀ yín mu.",{q:'àkáǹtì etí odò',tag:'Mistranslation',why:'"Etí odò" is the bank of a river. The customer means a money bank, "báǹkì".'},{tag:'Completeness',why:'It leaves out the 24-hour wait, which affects the payout.'}),
+ S(3,"Ẹ káàsán,\n\nẸ lọ sí Profile, lẹ́yìn náà ẹ yan Payout details, kí ẹ sì fi àkáǹtì báǹkì tuntun yín sí i. Orúkọ tó wà lórí àkáǹtì náà gbọ́dọ̀ bá orúkọ tó wà lórí ìwé ìdánimọ̀ yín mu.\n\nÀyípadà náà yóò gba wákàtí mẹ́rìnlélógún. A kò ní lè fi owó ránṣẹ́ láàárín àkókò yẹn.")]},
+{id:'s6',subj:'I want my fee back',lang:'English',meta:'Email, refund request',
+ msg:"I bought the challenge six days ago, took one trade and realised it's not for me. Your page says 14-day refunds. Please refund me.",
+ pol:['The fee can be refunded within 14 days if no trade has been placed.','Once a trade has been placed, the fee cannot be refunded.','Customers can pause an account for up to 30 days at no cost.'],
+ order:[0,1,2],r:[
+ S(1,"Hi Zainab,\n\nYou're within the 14-day window, so you qualify for a full refund. It's on its way to you now!",{q:'you qualify for a full refund',tag:'Contradicts policy',why:'She placed a trade, so the fee cannot be refunded.'}),
+ S(2,"Hi Zainab,\n\nThe fee can't be refunded because you placed a trade. You should have read the terms before paying.",{q:'You should have read the terms before paying',tag:'Poor tone',why:'It blames the customer.'},{tag:'Completeness',why:'It does not offer the free 30-day pause.'}),
+ S(3,"Hi Zainab,\n\nThanks for telling me. The 14-day refund only applies if no trade has been placed, and your account has one, so I can't refund the fee. I know that isn't the answer you hoped for.\n\nWhat I can do is pause the account for up to 30 days at no cost, so you can decide without any pressure. Would you like me to set that up?")]}
+];
+
+/* ---------- state ---------- */
+let own=[], reviews={}, judges={}, cur='s1~1', tab='review', charts=[], editor=null;
+const all=()=>[...SAMPLES,...own];
+const keyOf=(t,i)=>t.id+'~'+i, find=k=>{const[id,i]=k.split('~'),t=all().find(t=>t.id===id);return t&&t.r[i]?{t,i:+i,r:t.r[i],L:'ABC'[t.order.indexOf(+i)]}:null};
+const tasks=()=>all().flatMap(t=>t.order.map(i=>keyOf(t,i)));
+const mean=a=>a.length?ss.mean(a):0, f1=n=>n.toFixed(1);
+/* everything stays in this browser */
+const KEY='reply-review-bench', readAll=()=>JSON.parse(localStorage.getItem(KEY)||'{}');
+const save=(id,data)=>{try{const a=readAll();if(data)a[id]=data;else delete a[id];localStorage.setItem(KEY,JSON.stringify(a));$('saved').textContent='Saved in this browser'}catch(e){$('saved').textContent='Not saved: this browser is blocking storage.'}};
+
+/* ---------- review tab: Label Studio does the annotating ---------- */
+const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const CONFIG=`<View><Labels name="tag" toName="reply">${TAGS.map(t=>`<Label value="${t[0]}" background="${t[1]}"/>`).join('')}</Labels>
+<Text name="reply" value="$reply" granularity="word"/>
+<View className="crit">${CRIT.map(c=>`<View className="c"><Header value="${c[0]}" size="4"/><Header value="${esc(c[1])}" size="6"/><Rating name="${c[0]}" toName="reply" maxRating="5" required="true" requiredMessage="Give ${c[0]} a score from 1 to 5."/></View>`).join('')}</View>
+<Choices name="decision" toName="reply" choice="single-radio" showInLine="true" required="true" requiredMessage="Choose what happens to this reply.">${VERD.map(v=>`<Choice value="${v}"/>`).join('')}</Choices>
+<TextArea name="reference" toName="reply" placeholder="Optional: write the reply you would have sent, then press Add" rows="3" maxSubmissions="1" editable="true" showSubmitButton="true"/></View>`;
+function mount(draft){
+  const c=find(cur),old=draft||reviews[cur]?.result;
+  LabelStudio.destroyAll();$('ls').replaceChildren(el('div'));$('ls').firstChild.id='ls-root';editor=null;
+  new LabelStudio('ls-root',{config:CONFIG,interfaces:[],user:{pk:1,firstName:'Reviewer',lastName:''},
+    task:{id:1,data:{reply:c.r.text},predictions:[],annotations:old?[{id:'1',result:JSON.parse(JSON.stringify(old))}]:[]},
+    onLabelStudioLoad(s){editor=s;const A=s.annotationStore;if(A.annotations.length)A.selectAnnotation(A.annotations[0].id);else A.selectAnnotation(A.addAnnotation({userGenerate:true}).id)}});
+}
+const current=()=>editor?.annotationStore.selected?.serializeAnnotation()||[];
+function parse(res){const o={s:{},tags:[],d:'',ref:''};for(const r of res){if(r.type==='rating')o.s[r.from_name]=r.value.rating;else if(r.type==='labels')o.tags.push({tag:r.value.labels[0],a:r.value.start,b:r.value.end,text:r.value.text});else if(r.type==='choices')o.d=r.value.choices[0];else if(r.type==='textarea')o.ref=[].concat(r.value.text).join('\n')}return o}
+const avg=p=>mean(CRIT.map(c=>p.s[c[0]]).filter(Boolean));
+/* a planted mistake counts as caught when a highlight overlaps it; a missing step when Completeness is 3 or lower */
+function caught(r,p){return(r.planted||[]).map(m=>{if(!m.q)return{...m,hit:p.s.Completeness<=3};const a=r.text.indexOf(m.q),b=a+m.q.length,h=p.tags.find(t=>t.a<b&&t.b>a);return{...m,hit:!!h,as:h?.tag}})}
+
+function queue(){
+  const n=tasks().filter(k=>reviews[k]).length;$('prog').textContent=`${n} of ${tasks().length} replies scored`;
+  $('queue').replaceChildren(...all().map(t=>{const li=el('li');li.append(el('b',t.subj));const d=el('div');t.order.forEach((i,j)=>{const k=keyOf(t,i),b=el('button','ABC'[j]);b.id='q-'+k;if(reviews[k])b.className='done';if(k===cur){b.setAttribute('aria-current','true');li.className='cur'}b.setAttribute('aria-label',`${t.subj}, reply ${'ABC'[j]}${reviews[k]?', scored':''}`);b.onclick=()=>open(k);d.append(b)});li.append(d);return li}))}
+function open(k,draft){
+  if(!find(k))k=tasks()[0];cur=k;const c=find(k);queue();
+  $('subj').textContent=c.t.subj;$('meta').textContent=[c.t.meta,c.t.lang].filter(Boolean).join(' · ');$('msg').textContent=c.t.msg;$('policy').replaceChildren(...c.t.pol.map(p=>el('li',p)));
+  $('rname').textContent='Reply '+c.L;$('saved').textContent='';mount(draft);after()}
+function after(){
+  const c=find(cur),rv=reviews[cur];$('submit').textContent=rv?'Update review':'Submit review';$('after').hidden=!rv;if(!rv)return;
+  const p=parse(rv.result);$('a-h').textContent=`You gave ${c.r.source} ${f1(avg(p))} out of 5`;
+  const k=caught(c.r,p),has=c.r.planted;
+  $('a-p').textContent=!has?'This is one of your own tickets, so there is no answer key.':k.length?`This sample had ${k.length} planted ${k.length>1?'mistakes':'mistake'}.`:'Nothing was planted here. This is meant to be a good reply.';
+  $('a-l').replaceChildren(...k.map(m=>{const li=el('li');li.append(el('span',m.hit?'Caught. ':'Missed. ',m.hit?'hit':'miss'),(m.q?`"${m.q}" `:'')+m.why+(m.hit&&m.as&&m.as!==m.tag?` You tagged it ${m.as}; the key says ${m.tag}.`:''));return li}));
+  judgeBox(p)}
+function judgeBox(p){
+  const J=$('judge'),j=judges[cur],kids=[];
+  J.hidden=!j;if(j){kids.push(el('p',`The second reviewer gave it ${f1(mean(CRIT.map(c=>j.scores[c[0]])))} and chose "${j.decision}".`));
+    const leg=el('p','Filled dot is you, ring is the second reviewer.','small');leg.style.marginTop='8px';kids.push(leg);
+    for(const c of CRIT){const g=el('div',null,'gap'),i=el('i'),a=p.s[c[0]],b=j.scores[c[0]];i.style.setProperty('--h',(a-1)*25+'%');i.style.setProperty('--j',(b-1)*25+'%');g.append(el('span',c[0]),i,el('span',`${a} and ${b}`));kids.push(g)}}
+  J.replaceChildren(...kids)}
+/* match a second reviewer's export to this queue by the reply text */
+$('peer').onchange=async()=>{const f=$('peer').files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw 0;let n=0;
+    for(const d of data){const k=tasks().find(k=>find(k).r.text===d?.data?.reply),res=d?.annotations?.[0]?.result;if(!k||!Array.isArray(res))continue;const p=parse(res);if(!VERD.includes(p.d)||CRIT.some(c=>!(p.s[c[0]]>=1&&p.s[c[0]]<=5)))continue;judges[k]={scores:p.s,decision:p.d};save('judge~'+k,{kind:'judge',key:k,...judges[k]});n++}
+    results();$('peer-s').textContent=n?`Loaded ${n} ${n===1?'review':'reviews'} from the second reviewer.`:'No reviews in that file match the replies in your queue.'}
+  catch(e){$('peer-s').textContent='That is not a Label Studio JSON export.'}$('peer').value=''};
+$('submit').onclick=()=>{const a=editor?.annotationStore.selected;if(!a||!a.validate())return;
+  reviews[cur]={result:JSON.parse(JSON.stringify(a.serializeAnnotation())),at:Date.now()};save('review~'+cur,{kind:'review',key:cur,json:JSON.stringify(reviews[cur].result),at:reviews[cur].at});
+  queue();after();$('after').scrollIntoView({block:'nearest'})};
+$('next').onclick=()=>{const k=tasks(),i=k.indexOf(cur),n=[...k.slice(i+1),...k.slice(0,i)].find(x=>!reviews[x])||k[(i+1)%k.length];open(n);$('subj').scrollIntoView({block:'start'})};
+
+/* ---------- results tab ---------- */
+const PAL=['#1d2bd8','#14110f','#8d97c9','#b3261e','#17694a','#a04a00'];
+function results(){
+  const rows=Object.keys(reviews).map(k=>({k,c:find(k),p:parse(reviews[k].result)})).filter(x=>x.c);
+  charts.forEach(c=>c.destroy());charts=[];$('r-body').hidden=!rows.length;
+  if(!rows.length){$('r-h').textContent='No scores yet';$('r-sub').textContent='Score a reply on the Review tab. This page then shows which prompt or model does best, where it slips, and how often you caught the planted mistakes.';return}
+  const names=[...new Set(rows.map(r=>r.c.r.source))].sort(),by=names.map(n=>rows.filter(r=>r.c.r.source===n)),av=by.map(g=>mean(g.map(r=>avg(r.p))));
+  const ord=av.map((v,i)=>i).sort((a,b)=>av[b]-av[a]),top=ord[0],sec=ord[1];
+  $('r-h').textContent=sec===undefined?`${names[top]} averages ${f1(av[top])} out of 5`:f1(av[top])===f1(av[sec])?`${names[top]} and ${names[sec]} are level at ${f1(av[top])}`:`${names[top]} leads with ${f1(av[top])} out of 5`;
+  const few=by.some(g=>g.length<4);
+  $('r-sub').textContent=`Based on ${rows.length} of ${tasks().length} replies. ${few?'Some sources have fewer than four scored replies, so treat this as an early read.':'Each source has at least four scored replies.'}`;
+  $('r-tab').tBodies[0].replaceChildren(...ord.map(i=>{const tr=el('tr');[names[i],by[i].length,f1(av[i]),...VERD.map(v=>by[i].filter(r=>r.p.d===v).length)].forEach(x=>tr.append(el('td',x)));return tr}));
+  Chart.defaults.font={family:'Inter, sans-serif',size:13};Chart.defaults.color='#14110f';Chart.defaults.animation=false;
+  const opt=(mx,st)=>({indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{position:'top',align:'start',labels:{boxWidth:12}}},scales:{x:{min:0,max:mx,stacked:st,ticks:{precision:0,stepSize:mx?1:undefined},grid:{color:'#e6e8ee'}},y:{stacked:st,grid:{display:false}}}});
+  charts.push(new Chart($('ch1'),{type:'bar',data:{labels:CRIT.map(c=>c[0]),datasets:names.map((n,i)=>({label:n,backgroundColor:PAL[i%6],data:CRIT.map(c=>+mean(by[i].map(r=>r.p.s[c[0]])).toFixed(2))}))},options:opt(5,false)}));
+  charts.push(new Chart($('ch2'),{type:'bar',data:{labels:TAGS.map(t=>t[0]),datasets:names.map((n,i)=>({label:n,backgroundColor:PAL[i%6],data:TAGS.map(t=>ss.sum(by[i].map(r=>r.p.tags.filter(x=>x.tag===t[0]).length)))}))},options:opt(undefined,true)}));
+  const pl=rows.flatMap(r=>caught(r.c.r,r.p).map(m=>({...m,r}))),hit=pl.filter(m=>m.hit).length;
+  $('p-n').textContent=pl.length?`${hit} of ${pl.length}`:'None yet';$('p-t').textContent=pl.length?'Counted only in the sample replies you have scored.':'The sample replies you have scored so far had nothing planted.';
+  $('p-l').replaceChildren(...pl.filter(m=>!m.hit).slice(0,5).map(m=>el('li',`${m.r.c.t.subj}, reply ${m.r.c.L}: ${m.why}`)));
+  const g=rows.filter(r=>judges[r.k]).flatMap(r=>CRIT.map(c=>({r,c:c[0],a:r.p.s[c[0]],b:judges[r.k].scores[c[0]]}))),near=g.filter(x=>Math.abs(x.a-x.b)<=1).length,lean=mean(g.map(x=>x.a-x.b));
+  $('j-n').textContent=g.length?Math.round(near/g.length*100)+'%':'None yet';
+  $('j-t').textContent=g.length?`of ${g.length} scores were within one star of each other. ${Math.abs(lean)<.15?'Neither of you is stricter overall.':`You scored ${f1(Math.abs(lean))} stars ${lean>0?'higher':'lower'} on average.`}`:'Ask a colleague to score the same replies and send you their JSON export. Load it below to compare.';
+  $('j-l').replaceChildren(...g.filter(x=>Math.abs(x.a-x.b)>1).sort((x,y)=>Math.abs(y.a-y.b)-Math.abs(x.a-x.b)).slice(0,5).map(x=>el('li',`${x.r.c.t.subj}, reply ${x.r.c.L}: ${x.c}, you ${x.a}, second reviewer ${x.b}`)))}
+const give=(name,text,out)=>{const a=el('a'),u=URL.createObjectURL(new Blob([(name.endsWith('.csv')?'\ufeff':'')+text],{type:name.endsWith('.csv')?'text/csv':'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);$(out).textContent='Downloaded'};
+/* a leading = + - @ would run as a formula in Excel, so Papa Parse escapes it */
+$('x-csv').onclick=()=>give('reply-scores.csv',Papa.unparse(Object.keys(reviews).filter(find).map(k=>{const c=find(k),p=parse(reviews[k].result),j=judges[k];return{ticket:c.t.subj,language:c.t.lang,source:c.r.source,...p.s,average:avg(p).toFixed(2),decision:p.d,highlights:p.tags.map(t=>`${t.tag}: ${t.text}`).join(' | '),reference_reply:p.ref,second_reviewer_average:j?mean(CRIT.map(x=>j.scores[x[0]])).toFixed(2):'',second_reviewer_decision:j?j.decision:'',reply:c.r.text}}),{escapeFormulae:true}),'x-s');
+$('x-json').onclick=()=>give('label-studio-export.json',JSON.stringify(Object.keys(reviews).filter(find).map((k,i)=>{const c=find(k);return{id:i+1,data:{reply:c.r.text,ticket:c.t.msg,policy:c.t.pol.join('\n'),source:c.r.source},annotations:[{result:reviews[k].result}]}}),null,2),'x-s');
+let armed=0;$('x-clear').onclick=()=>{if(Date.now()-armed>5000){armed=Date.now();$('x-clear').textContent='Press again to clear';setTimeout(()=>$('x-clear').textContent='Clear my scores',5000);return}
+  armed=0;const ids=[...Object.keys(reviews).map(k=>'review~'+k),...Object.keys(judges).map(k=>'judge~'+k)];reviews={};judges={};results();ids.forEach(i=>save(i,null))};
+
+/* ---------- rubric tab ---------- */
+$('rub').append(...['Criterion','1 star','3 stars','5 stars'].map(h=>el('span',h,'h')),...CRIT.flatMap(c=>[el('b',c[0]),...[2,3,4].map((i,n)=>{const s=el('span',c[i]);s.dataset.s=['1 star','3 stars','5 stars'][n];return s})]));
+$('tags').append(...TAGS.map(t=>{const d=el('div'),b=el('b',t[0]);b.style.cssText=`color:${t[1]};background:${t[1]}1f`;d.append(b,el('p',t[2]));return d}));
+
+/* ---------- add tab ---------- */
+['ChatGPT','Claude','Gemini'].forEach((n,i)=>{const d=el('div'),a=el('label','Where reply '+(i+1)+' came from'),x=el('input'),l=el('label','Reply '+(i+1)),y=el('textarea');x.id='f-n'+i;x.value=n;x.maxLength=40;y.id='f-r'+i;y.rows=8;a.append(x);l.append(y);d.append(a,l);$('reps').append(d)});
+const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const shuffle=n=>ss.shuffle([...Array(n).keys()]);
+function addTicket(t){t={id:uid(),meta:'Your ticket',order:shuffle(t.r.length),...t};own.push(t);save('ticket~'+t.id,{kind:'ticket',json:JSON.stringify(t)});return t}
+$('f').onsubmit=e=>{e.preventDefault();const r=[0,1,2].map(i=>({source:$('f-n'+i).value.trim()||'Source '+(i+1),text:$('f-r'+i).value.trim()})).filter(x=>x.text);if(!r.length){$('f-s').textContent='Paste at least one reply.';return}
+  const t=addTicket({subj:$('f-subj').value.trim(),lang:$('f-lang').value.trim(),msg:$('f-msg').value.trim(),pol:$('f-pol').value.split('\n').map(s=>s.trim()).filter(Boolean),r});$('f').reset();$('f-s').textContent='';mine();show('review');open(keyOf(t,t.order[0]))};
+const COLS=['ticket','language','message','policy','source','reply'];
+$('csv').onchange=()=>{const file=$('csv').files[0];if(!file)return;Papa.parse(file,{header:true,skipEmptyLines:'greedy',transformHeader:h=>h.trim().toLowerCase(),complete({data,meta}){
+  const miss=COLS.filter(c=>!meta.fields?.includes(c));$('csv').value='';if(miss.length){$('csv-s').textContent='Missing columns: '+miss.join(', ')+'.';return}
+  const g=new Map();let skip=0;for(const d of data){if(!d.ticket?.trim()||!d.reply?.trim()||!d.message?.trim()){skip++;continue}const k=d.ticket.trim();if(!g.has(k))g.set(k,{subj:k,lang:d.language?.trim()||'English',msg:d.message.trim(),pol:(d.policy||'').split('\n').map(s=>s.trim()).filter(Boolean),r:[]});const t=g.get(k);t.r.length<3?t.r.push({source:d.source?.trim()||'Unknown',text:d.reply.trim()}):skip++}
+  g.forEach(addTicket);mine();queue();$('csv-s').textContent=`Added ${g.size} ${g.size===1?'ticket':'tickets'}.${skip?` Skipped ${skip} rows that were incomplete or beyond three replies for a ticket.`:''}`},error(e){$('csv-s').textContent='Could not read that file. '+e.message}})};
+$('tpl').onclick=()=>give('reply-review-template.csv',Papa.unparse(SAMPLES.slice(3,4).flatMap(t=>t.r.map(r=>({ticket:t.subj,language:t.lang,message:t.msg,policy:t.pol.join('\n'),source:r.source,reply:r.text}))),{columns:COLS}),'csv-s');
+function mine(){$('mine').replaceChildren(...own.map(t=>{const li=el('li'),b=el('button','Remove','btn');b.setAttribute('aria-label','Remove '+t.subj);b.onclick=()=>{own=own.filter(x=>x!==t);t.r.forEach((_,i)=>{const k=keyOf(t,i);if(reviews[k]){delete reviews[k];save('review~'+k,null)}if(judges[k]){delete judges[k];save('judge~'+k,null)}});save('ticket~'+t.id,null);mine();if(!find(cur))open(tasks()[0]);else queue()};li.append(el('span',`${t.subj} (${t.r.length} ${t.r.length===1?'reply':'replies'})`),b);return li}))}
+
+/* ---------- tabs and start ---------- */
+const TABS=['review','results','rubric','add'];
+function show(t){tab=t;for(const x of TABS){$(x).hidden=x!==t;$('t-'+x).setAttribute('aria-selected',x===t)}if(t==='results')results();if(t==='add')mine()}
+TABS.forEach(x=>$('t-'+x).onclick=()=>show(x));
+function load(){try{for(const v of Object.values(readAll())){if(v.kind==='ticket')own.push(JSON.parse(v.json));else if(v.kind==='review')reviews[v.key]={result:JSON.parse(v.json),at:v.at};else if(v.kind==='judge')judges[v.key]={scores:v.scores,decision:v.decision}}}catch(e){$('saved').textContent='Could not load your saved scores.'}}
+function start(){
+  const miss=[['LabelStudio','Label Studio'],['Chart','Chart.js'],['Papa','Papa Parse'],['ss','simple-statistics']].filter(x=>!window[x[0]]).map(x=>x[1]);
+  if(miss.length){$('fail').hidden=false;$('fail').firstElementChild.textContent=`${miss.join(' and ')} did not load from cdn.jsdelivr.net, so this page cannot run. Check your connection or ad blocker and reload.`;return}
+  load();open(cur);show('review')}
+start();
+}
+</script>
+</body>
+</html>
